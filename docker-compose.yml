@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vm_manager_api
+    restart: unless-stopped
+    ports:
+      # Bind to localhost only — frontend accesses this via internal Docker network.
+      # Use 0.0.0.0:8000:8000 temporarily if you need direct API/Swagger access.
+      - "127.0.0.1:8000:8000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/vm_manager.db
+      - CORS_ORIGINS=*
+      - NUTANIX_SSL_VERIFY=${NUTANIX_SSL_VERIFY:-false}
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vm_manager_ui
+    restart: unless-stopped
+    ports:
+      - "3000:80"    # HTTP → HTTPS redirect
+      - "3443:443"   # HTTPS with self-signed cert
+    depends_on:
+      backend:
+        condition: service_healthy
