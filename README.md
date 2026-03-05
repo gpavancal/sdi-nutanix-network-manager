@@ -1,6 +1,6 @@
 # SDI Nutanix VM Manager
 
-An enterprise-grade fullstack application for managing Nutanix virtual machines through an AI-powered chat interface with role-based access control, Active Directory integration, and real-time infrastructure insights.
+An enterprise-grade fullstack application for managing Nutanix virtual machines through an intelligent chat interface, with role-based access control, Active Directory integration, and real-time infrastructure insights.
 
 ---
 
@@ -14,7 +14,7 @@ An enterprise-grade fullstack application for managing Nutanix virtual machines 
 - [Features](#features)
 - [User Roles](#user-roles)
 - [Active Directory Setup](#active-directory-setup)
-- [LLM Provider Setup](#llm-provider-setup)
+- [AI API Key Setup](#ai-api-key-setup)
 - [Operations & Management](#operations--management)
 - [Security Notes](#security-notes)
 - [Upgrading](#upgrading)
@@ -33,7 +33,7 @@ An enterprise-grade fullstack application for managing Nutanix virtual machines 
 | **Disk** | 20 GB free | 50 GB free |
 | **OS** | AlmaLinux 8/9, RHEL 8/9, Ubuntu 22.04/24.04 | AlmaLinux 9 / Ubuntu 24.04 LTS |
 | **Network** | Reachable to Nutanix Prism Central :9440 | Same |
-| **Internet** | Required for Docker Hub + LLM API | Same |
+| **Internet** | Required for Docker Hub + AI API calls | Same |
 
 ### Disk Space Breakdown
 
@@ -53,22 +53,24 @@ An enterprise-grade fullstack application for managing Nutanix virtual machines 
 | 3443 | TCP | HTTPS UI (self-signed cert) |
 | 8000 | TCP | Backend API (localhost only by default) |
 
-> Port 8000 is bound to `127.0.0.1` by default and only accessible via Nginx proxy on the same host.
+> Port 8000 is bound to `127.0.0.1` by default — only accessible via the Nginx proxy on the same host.
 
 ### Software Prerequisites
 
-| Software | Version | Notes |
-|----------|---------|-------|
-| Docker Engine | 24.0+ | Installed by `prepare.sh` |
-| Docker Compose | v2.20+ (plugin) | Installed by `prepare.sh` |
-| Git | 2.x | Installed by `prepare.sh` |
-| OpenSSL | 1.1+ | Installed by `prepare.sh` |
+All installed automatically by `prepare.sh`:
+
+| Software | Version |
+|----------|---------|
+| Docker Engine | 24.0+ |
+| Docker Compose plugin | v2.20+ |
+| Git | 2.x |
+| OpenSSL | 1.1+ |
 
 ---
 
 ## Quick Start
 
-**One command to prepare the server and install the app:**
+**Two commands to prepare the server and install the app:**
 
 ```bash
 git clone https://git.harness.io/HgTKqISVTX-kQSVsWCHEcA/OneDev/TUCO/sdi-nutanix-network-manager.git
@@ -77,18 +79,17 @@ sudo bash prepare.sh
 ```
 
 `prepare.sh` will:
-1. Validate CPU / RAM / disk
-2. Patch the OS (`dnf update --security` or `apt upgrade`)
+1. Validate CPU / RAM / disk meets minimums
+2. Patch the OS (security updates)
 3. Install Docker Engine + Docker Compose plugin
 4. Configure firewall (firewalld or ufw)
 5. Prompt you to run `install.sh`
 
 `install.sh` will:
-1. Prompt for your LLM API key and SSL preference
-2. Build Docker images
-3. Start the containers
-4. Wait for health check to pass
-5. Print the URL and default credentials
+1. Build Docker images (~3–5 min first run)
+2. Start the containers
+3. Wait for health check to pass
+4. Print the access URL and default credentials
 
 ---
 
@@ -101,59 +102,50 @@ git clone https://git.harness.io/HgTKqISVTX-kQSVsWCHEcA/OneDev/TUCO/sdi-nutanix-
 cd sdi-nutanix-network-manager
 ```
 
-### 2. Prepare the server (patches OS + installs Docker)
+### 2. Prepare the server
+
+Patches OS and installs Docker:
 
 ```bash
 sudo bash prepare.sh
 ```
 
-To skip the auto-install prompt and only prepare the OS:
+Skip the auto-install prompt (prepare only):
 
 ```bash
 sudo bash prepare.sh --no-install
 ```
 
-### 3. Configure environment variables
+### 3. Configure environment (interactive)
+
+Run the setup wizard — it walks you through all required settings and creates your `.env` file:
+
+```bash
+bash setup.sh
+```
+
+Or configure manually:
 
 ```bash
 cp .env.example .env
-nano .env   # or vi .env
-```
-
-Minimum required changes:
-
-```bash
-# Set your LLM API key (required for AI features)
-GROQ_API_KEY=gsk_...              # Free: https://console.groq.com  (recommended)
-# or
-OPENROUTER_API_KEY=sk-or-v1-...  # Free: https://openrouter.ai
-# or
-ANTHROPIC_API_KEY=sk-ant-...     # Paid: https://console.anthropic.com
-
-# Generate a strong secret key
-SECRET_KEY=$(openssl rand -hex 32)
-
-# Set to false if Nutanix uses self-signed certs (common in lab environments)
-NUTANIX_SSL_VERIFY=false
+nano .env
 ```
 
 ### 4. Build and start
 
 ```bash
 sudo bash install.sh
-# or manually:
+# or directly:
 docker compose up -d --build
 ```
-
-First build takes 3–5 minutes (downloads base images and compiles frontend).
 
 ### 5. Access the application
 
 | URL | Notes |
 |-----|-------|
-| `https://<server-ip>:3443` | Main UI (self-signed cert — accept the browser warning) |
+| `https://<server-ip>:3443` | Main UI (accept the self-signed cert warning) |
 | `http://<server-ip>:3000` | Redirects to HTTPS |
-| `http://localhost:8000/docs` | FastAPI Swagger UI (localhost only) |
+| `http://localhost:8000/docs` | API docs (localhost only) |
 
 ### 6. First login
 
@@ -168,16 +160,19 @@ First build takes 3–5 minutes (downloads base images and compiles frontend).
 ## Configuration Reference
 
 All variables go in the `.env` file in the project root.
+Run `bash setup.sh` to configure interactively.
 
-### LLM / AI Keys (at least one required)
+### AI API Keys (at least one required)
 
-| Variable | Description | Where to get |
-|----------|-------------|-------------|
-| `GROQ_API_KEY` | **Recommended.** Free, 14,400 req/day, very fast (llama-3.3-70b) | [console.groq.com](https://console.groq.com) |
-| `ANTHROPIC_API_KEY` | Pay-as-you-go, highest quality (claude-sonnet-4-6) | [console.anthropic.com](https://console.anthropic.com) |
-| `OPENROUTER_API_KEY` | Free fallback, 50 req/day shared limit | [openrouter.ai](https://openrouter.ai) |
+The chat agent needs an AI API key to function. Three providers are supported — the first configured key is used:
 
-Priority order: **Groq → Anthropic → OpenRouter**. The first available key is used.
+| Variable | Provider | Notes |
+|----------|----------|-------|
+| `GROQ_API_KEY` | Groq | Fast inference, generous free tier |
+| `ANTHROPIC_API_KEY` | Anthropic | High quality, pay-as-you-go |
+| `OPENROUTER_API_KEY` | OpenRouter | Free fallback with daily limits |
+
+See [AI API Key Setup](#ai-api-key-setup) for where to get keys.
 
 ### Security
 
@@ -218,27 +213,25 @@ Set to `false` for lab/dev environments with self-signed Nutanix certificates.
 ┌──────────────────────────────────────┐
 │  Frontend Container (Nginx + React)  │
 │  React 18 · TypeScript · Tailwind    │
-│  Vite build → /usr/share/nginx/html  │
 │                                      │
-│  Pages: Dashboard · ThreadPage ·     │
-│         InsightsPage · SchedulesPage │
-│         ConfigurationPage · Login    │
+│  Pages: Dashboard · Chat Threads ·   │
+│         Insights · Schedules         │
+│         Configuration · Login        │
 └────────────────┬─────────────────────┘
                  │  /api/* proxy
                  ▼
 ┌──────────────────────────────────────────────────────────┐
-│  Backend Container (FastAPI + Uvicorn)                    │
-│  Python 3.13                                             │
+│  Backend Container (FastAPI + Uvicorn / Python 3.13)     │
 │                                                          │
 │  API Routers:                                            │
 │  /auth  /users  /endpoints  /vms  /threads  /chat       │
 │  /schedules  /insights  /infrastructure  /webhooks       │
 │  /settings  /export                                      │
 │                                                          │
-│  AI Agent Pipeline:                                      │
-│  Chatbot Agent → Supervisor Agent → IaC Agent           │
+│  Agent Pipeline:                                         │
+│  Chat Agent → Supervisor Agent → IaC Agent              │
 │                                                          │
-│  LLM Router:  Groq → Anthropic → OpenRouter (fallback)  │
+│  AI Router: Groq → Anthropic → OpenRouter (fallback)    │
 │                                                          │
 │  APScheduler:                                            │
 │  • VM inventory sync (per endpoint, configurable)        │
@@ -269,7 +262,7 @@ Set to `false` for lab/dev environments with self-signed Nutanix certificates.
 User types: "increase web-01 RAM to 16GB"
         │
         ▼
-  Chatbot Agent — parses intent, identifies VM, extracts params
+  Chat Agent — parses intent, identifies VM, extracts params
         │
         ▼
   Supervisor Agent — validates against thresholds and policy
@@ -297,12 +290,12 @@ User types: "increase web-01 RAM to 16GB"
 - CPU usage %, Memory usage % (HA-inclusive), Storage (TiB)
 - IOPS and IO latency per cluster
 - Per-project VM and resource allocation
-- AI-powered insights chat (read-only, endpoint-scoped)
+- Intelligent insights chat (read-only, endpoint-scoped)
 
-### AI VM Management
-- Natural language chat interface for VM operations
+### VM Management via Chat
+- Natural language interface for VM operations
 - Resize CPU / RAM / disk, power on/off, reboot, snapshot
-- Three-agent pipeline: Chatbot → Supervisor → IaC
+- Three-agent pipeline: Chat → Supervisor → IaC
 - Operator approval gate before any change is applied
 - Full rollback to pre-change state
 
@@ -355,31 +348,26 @@ AD users are auto-provisioned on first login. Roles re-sync from AD groups on ev
 
 ---
 
-## LLM Provider Setup
+## AI API Key Setup
 
-The app uses a priority-based LLM router. Configure at least one:
+The chat agent requires an AI API key. Run `bash setup.sh` to configure interactively, or set one of the following in your `.env` file:
 
-### Option 1: Groq (Recommended — Free)
-1. Sign up at [console.groq.com](https://console.groq.com)
-2. Create an API key
-3. Add to `.env`: `GROQ_API_KEY=gsk_...`
-- **Model**: `llama-3.3-70b-versatile`
-- **Limits**: 14,400 requests/day free
-- **Speed**: Fastest option (~100 tokens/sec)
+### Option 1: Groq
+- **Where to get**: https://console.groq.com (free account)
+- **Variable**: `GROQ_API_KEY=gsk_...`
+- Fast inference, generous free tier
 
-### Option 2: Anthropic (Highest quality)
-1. Sign up at [console.anthropic.com](https://console.anthropic.com)
-2. Add a payment method and create an API key
-3. Add to `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
-- **Model**: `claude-sonnet-4-6`
-- **Cost**: ~$3 / million input tokens
+### Option 2: Anthropic
+- **Where to get**: https://console.anthropic.com (paid)
+- **Variable**: `ANTHROPIC_API_KEY=sk-ant-...`
+- High quality responses
 
-### Option 3: OpenRouter (Free fallback)
-1. Sign up at [openrouter.ai](https://openrouter.ai)
-2. Create a free API key
-3. Add to `.env`: `OPENROUTER_API_KEY=sk-or-v1-...`
-- **Limit**: 50 requests/day on free tier
-- **Models**: Auto-selects best available free model
+### Option 3: OpenRouter
+- **Where to get**: https://openrouter.ai (free tier available)
+- **Variable**: `OPENROUTER_API_KEY=sk-or-v1-...`
+- Routes to multiple models, free daily quota
+
+Priority order: **Groq → Anthropic → OpenRouter**. The first key found in `.env` is used.
 
 ---
 
@@ -397,7 +385,7 @@ docker compose down
 # Restart backend only
 docker compose restart backend
 
-# View logs
+# View all logs
 docker compose logs -f
 
 # Backend logs only
@@ -410,12 +398,10 @@ Via the UI: **Configuration → Endpoints → Sync button**
 
 Or via CLI:
 ```bash
-# Get a token first
 TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "username=admin&password=YOUR_PASSWORD" | jq -r .access_token)
+  -d "username=admin&password=YOUR_PASSWORD" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token',''))")
 
-# Trigger sync for an endpoint
 curl -X POST http://localhost:8000/api/endpoints/<endpoint-id>/sync \
   -H "Authorization: Bearer $TOKEN"
 ```
@@ -432,7 +418,7 @@ cp ./data/vm_manager.db.bak-YYYYMMDD ./data/vm_manager.db
 docker compose up -d
 ```
 
-### Check Health
+### Health Check
 
 ```bash
 curl http://localhost:8000/api/health
@@ -443,25 +429,21 @@ curl http://localhost:8000/api/health
 
 ## Security Notes
 
-1. **Change `SECRET_KEY`** before going to production:
+1. **Change `SECRET_KEY`** before production:
    ```bash
    openssl rand -hex 32
    # Add to .env: SECRET_KEY=<output>
    ```
 
-2. **Replace the self-signed TLS certificate** with a CA-signed cert for production:
-   ```bash
-   # Copy your cert files into the frontend container
-   # and update frontend/nginx.conf ssl_certificate paths
-   ```
+2. **Replace the self-signed TLS certificate** with a CA-signed cert for production. Update `frontend/nginx.conf` with the new cert paths.
 
-3. **Nutanix service account** — create a dedicated Prism Central account with read + VM-update permissions only. Do not use the Prism Central admin account.
+3. **Nutanix service account** — use a dedicated Prism Central account with read + VM-update permissions only. Do not use the Prism Central admin account.
 
 4. **JWT tokens expire** after 8 hours by default. Change with `JWT_EXPIRE_HOURS` in `.env`.
 
-5. **API port 8000** is bound to `127.0.0.1` only — not directly accessible from the network. All external traffic goes through Nginx on port 3443.
+5. **API port 8000** is bound to `127.0.0.1` only — not directly accessible from the network.
 
-6. **Run `harden.sh`** for additional OS hardening (disables unnecessary services, configures auditd):
+6. **Additional OS hardening**:
    ```bash
    sudo bash harden.sh
    ```
@@ -471,14 +453,8 @@ curl http://localhost:8000/api/health
 ## Upgrading
 
 ```bash
-# Pull latest code
 git pull
-
-# Rebuild and restart
 docker compose up -d --build
-
-# Check it's healthy
-docker compose ps
 curl http://localhost:8000/api/health
 ```
 
@@ -489,46 +465,35 @@ Database migrations run automatically on startup — no manual steps needed.
 ## Troubleshooting
 
 ### Containers won't start
-
 ```bash
 docker compose logs
 docker compose ps
 ```
 
 ### Backend unhealthy
-
 ```bash
 docker logs vm_manager_api --tail=50
-# Check for missing .env variables or port conflicts
 ```
 
 ### Only 500 VMs syncing
-
-The app paginates Nutanix API responses (500/page). Verify it's running the latest version — the pagination loop was added in v1.1. Check sync logs:
+VM inventory uses paginated API calls (500 per page). Verify pagination is working:
 ```bash
 docker logs vm_manager_api | grep "list_vms"
 # Should show: list_vms: fetched 500/3000 (offset=0), etc.
 ```
 
-### LLM not responding / AI chat broken
-
-Check which provider is active:
+### Chat agent not responding
 ```bash
-docker logs vm_manager_api | grep -i "groq\|anthropic\|openrouter\|llm"
-```
-
-Verify your API key is set:
-```bash
-cat .env | grep -E "GROQ|ANTHROPIC|OPENROUTER"
+# Check that an AI key is configured
+grep -E "GROQ|ANTHROPIC|OPENROUTER" .env
+# Re-run setup if needed
+bash setup.sh
 ```
 
 ### Self-signed cert warning in browser
-
-This is expected. Click **Advanced → Accept the risk** (Firefox) or **Proceed anyway** (Chrome). For production, replace with a CA-signed certificate.
+Expected on first access. Click **Advanced → Accept the risk** (Firefox) or **Proceed anyway** (Chrome). Replace with a CA-signed cert for production.
 
 ### Nutanix SSL errors
-
-If you see `SSL: CERTIFICATE_VERIFY_FAILED` in logs:
 ```bash
 # In .env:
 NUTANIX_SSL_VERIFY=false
@@ -543,7 +508,7 @@ import asyncio
 from app.database import async_session_factory
 from app.models.models import User
 from app.services.auth import hash_password
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 async def reset():
     async with async_session_factory() as db:

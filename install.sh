@@ -29,7 +29,7 @@ banner() {
 
    ╔══════════════════════════════════════════════════╗
    ║      SDI Nutanix VM Manager  ·  Installer        ║
-   ║      Powered by Claude AI                        ║
+   ║      Enterprise VM Management Platform           ║
    ╚══════════════════════════════════════════════════╝
 
 BANNER
@@ -79,18 +79,8 @@ setup_env() {
   secret=$(head -c 32 /dev/urandom | od -A n -t x1 | tr -d ' \n' | head -c 64)
 
   echo ""
-  echo -e "  ${BOLD}OpenRouter API Key${NC}"
-  echo -e "  Required for ARIA AI features (provides free LLM access)."
-  echo -e "  Get one free at ${CYAN}https://openrouter.ai${NC}"
-  echo ""
-
-  local api_key=""
-  while true; do
-    read -rp "  Paste your key (sk-or-v1-…) or press Enter to skip: " api_key
-    if   [[ -z "$api_key" ]];                then api_key="sk-or-v1-REPLACE_WITH_YOUR_KEY"; break
-    elif [[ "$api_key" == sk-or-v1-* ]];     then break
-    else log_warn "Keys start with 'sk-or-v1-'. Try again or press Enter to skip."; fi
-  done
+  log_warn "Run 'bash setup.sh' to configure your AI API key and other settings."
+  log_warn "Or edit .env manually before starting the application."
 
   echo ""
   echo -e "  ${BOLD}Nutanix SSL Verification${NC}"
@@ -103,9 +93,9 @@ setup_env() {
   cat > "$env" <<ENV
 # SDI Nutanix VM Manager — Environment configuration
 # Generated: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+# Run 'bash setup.sh' to configure AI API keys interactively
 # Docs: See README.md for all available options
 
-OPENROUTER_API_KEY=${api_key}
 SECRET_KEY=${secret}
 # Set to false ONLY for lab/dev environments with self-signed Nutanix certs
 NUTANIX_SSL_VERIFY=${ssl_verify}
@@ -113,8 +103,7 @@ ENV
 
   chmod 600 "$env"
   log_ok ".env written (mode 600)"
-  [[ "$api_key" == sk-or-v1-REPLACE* ]] && \
-    log_warn "Remember to set OPENROUTER_API_KEY in .env before using AI features"
+  log_warn "Run 'bash setup.sh' to add your AI API key before starting."
 }
 
 # ── Health check ────────────────────────────────────────────────────

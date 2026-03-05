@@ -8,10 +8,9 @@ echo "╚═══════════════════════�
 echo ""
 
 # ── Check API key ────────────────────────────────────────────────────────────
-if [ -z "$OPENROUTER_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
-  echo "⚠️  Warning: No LLM API key found. AI features require one of:"
-  echo "   export OPENROUTER_API_KEY=sk-or-v1-...  (recommended, free tier available)"
-  echo "   export ANTHROPIC_API_KEY=sk-ant-..."
+if [ -z "$GROQ_API_KEY" ] && [ -z "$OPENROUTER_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+  echo "⚠️  Warning: No AI API key found in environment."
+  echo "   Run 'bash setup.sh' to configure, or set a key in .env before starting."
   echo ""
 fi
 

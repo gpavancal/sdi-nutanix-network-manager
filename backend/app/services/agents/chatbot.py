@@ -204,11 +204,10 @@ class ChatbotAgent:
             if is_rate_limit:
                 message = (
                     "⚠️ **AI service temporarily unavailable**\n\n"
-                    "The free LLM quota has been exhausted for today. "
+                    "The free AI service quota has been exhausted for today. "
                     "This resets automatically at midnight UTC.\n\n"
-                    "**To fix this permanently**, add an Anthropic API key to your `.env` file:\n"
-                    "```\nANTHROPIC_API_KEY=sk-ant-...\n```\n"
-                    "Then restart the backend with `docker compose up -d --build backend`."
+                    "**To fix this permanently**, add a paid AI API key to your `.env` file "
+                    "(see README for options), then restart: `docker compose up -d --build backend`."
                 )
             else:
                 message = f"⚠️ **Agent error**: {e}\n\nPlease check the backend logs for details."

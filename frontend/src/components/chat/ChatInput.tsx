@@ -82,7 +82,7 @@ export default function ChatInput({ onSend, loading, disabled }: Props) {
       <div className="flex items-center gap-1.5 mt-2 px-1">
         <ShieldCheck size={10} className="text-slate-300" />
         <p className="text-[10px] text-slate-400">
-          AI-powered · Changes require approval before applying
+          Changes require approval before applying
         </p>
       </div>
     </div>

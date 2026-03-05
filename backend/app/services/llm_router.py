@@ -1,14 +1,10 @@
 """
-LLM Router — multi-provider LLM client with automatic fallback.
+AI Router — multi-provider AI client with automatic fallback.
 
 Priority order:
-  1. Groq       — if GROQ_API_KEY is set (free, 14,400 req/day, very fast)
-  2. Anthropic  — if ANTHROPIC_API_KEY is set (pay-as-you-go)
-  3. OpenRouter — free fallback (50 req/day shared daily limit)
-
-Compatible with the Anthropic SDK call pattern:
-    response = client.messages.create(model=..., max_tokens=..., system=..., messages=[...])
-    text = response.content[0].text
+  1. Groq       — if GROQ_API_KEY is set
+  2. Anthropic  — if ANTHROPIC_API_KEY is set
+  3. OpenRouter — if OPENROUTER_API_KEY is set (free fallback)
 """
 import time
 import logging

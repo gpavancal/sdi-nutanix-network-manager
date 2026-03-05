@@ -129,7 +129,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <p className="text-center text-xs text-slate-600 mt-6">
-          SDI Nutanix VM Manager · Powered by Claude AI
+          SDI Nutanix VM Manager
         </p>
       </div>
     </div>

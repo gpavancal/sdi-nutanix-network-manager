@@ -6,11 +6,9 @@ logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
-    # Groq — primary LLM backend, genuinely free (14,400 req/day)
+    # AI API keys — configure at least one for the chat agent to work
     GROQ_API_KEY: str = ""
-    # Anthropic — secondary option, pay-as-you-go
     ANTHROPIC_API_KEY: str = ""
-    # OpenRouter — free fallback (50 req/day shared limit)
     OPENROUTER_API_KEY: str = ""
     SECRET_KEY: str = "dev-secret-key-change-in-production"
     DATABASE_URL: str = "sqlite+aiosqlite:///./vm_manager.db"

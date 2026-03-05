@@ -95,7 +95,7 @@ export default function ChatWindow({ thread }: Props) {
         </div>
         <div>
           <p className="text-sm font-bold text-slate-800 leading-tight">SDI Agent</p>
-          <p className="text-[10px] text-slate-400 font-medium">AI-powered VM Management Assistant</p>
+          <p className="text-[10px] text-slate-400 font-medium">VM Management Assistant</p>
         </div>
 
         {/* Status indicator — changes to "Thinking…" while processing */}
